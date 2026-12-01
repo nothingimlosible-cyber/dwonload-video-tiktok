@@ -11,6 +11,8 @@
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap');
+        :root { --panel: #ffffff; --panel-text: #1e293b; --panel-line: #e2e8f0; --chip: #f1f5f9; }
+        html.dark { --panel: #111a2e; --panel-text: #e5e7eb; --panel-line: #1e293b; --chip: #1e293b; }
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         html { scroll-behavior: smooth; }
         .glass-card { background: #fff; border: 1px solid #f0f0f0; }
@@ -19,11 +21,40 @@
         .btn-download:active { transform: scale(0.97); }
         video { width: 100%; border-radius: 20px; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
         #loading { display: none; }
+        #result { scroll-margin-top: 84px; }
         .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 16px;
                background: #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; border: 2px solid transparent; position: relative; }
         .tab .ico { font-size: 20px; }
         .tab.active { background: #eef2ff; color: #4338ca; border-color: #6366f1; }
         .tab .soon { font-size: 8px; font-weight: 700; background: #fef3c7; color: #b45309; padding: 1px 6px; border-radius: 999px; }
+
+        /* Pengaturan */
+        #setModal { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+        #setSheet { width: 100%; max-width: 480px; background: var(--panel); color: var(--panel-text); border-radius: 24px 24px 0 0; padding: 18px 18px 24px; max-height: 85vh; overflow-y: auto; }
+        .setRow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--panel-line); font-weight: 700; font-size: 14px; }
+        .seg { display: inline-flex; background: var(--chip); border-radius: 12px; padding: 3px; }
+        .seg button { border: 0; background: transparent; padding: 7px 12px; border-radius: 10px; font-weight: 800; font-size: 12px; color: inherit; }
+        .seg button.on { background: #4f46e5; color: #fff; }
+        .switch { width: 46px; height: 26px; accent-color: #4f46e5; transform: scale(1.2); }
+        .rwItem { display: block; width: 100%; text-align: left; border: 0; background: var(--chip); color: inherit; border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 12px; word-break: break-all; }
+
+        /* Mode gelap */
+        html.dark body { background: #0b1020 !important; color: #e5e7eb !important; }
+        html.dark nav { background: #0f172a !important; border-color: #1e293b !important; }
+        html.dark .glass-card { background: #111a2e !important; border-color: #1e293b !important; }
+        html.dark [class*="text-[#0f172a]"] { color: #f1f5f9 !important; }
+        html.dark [class*="text-[#1e293b]"] { color: #e5e7eb !important; }
+        html.dark #urlInput { background: #1e293b !important; border-color: #1e293b !important; color: #e5e7eb !important; }
+        html.dark #submitBtn { background: #4f46e5 !important; }
+        html.dark .tab { background: #1e293b; color: #94a3b8; }
+        html.dark .tab.active { background: #312e81; color: #c7d2fe; }
+        html.dark details { background: #1e293b !important; }
+        html.dark .text-gray-400, html.dark .text-gray-500, html.dark .text-gray-600 { color: #94a3b8 !important; }
+        html.dark .bg-slate-100 { background: #1e293b !important; color: #e5e7eb; }
+        html.dark .menuLink:hover { background: #1e293b !important; }
+        html.dark .bg-indigo-50 { background: #1e1b4b !important; }
+        html.dark .text-indigo-700 { color: #a5b4fc !important; }
+        html.dark .border-indigo-100, html.dark .border-gray-100 { border-color: #1e293b !important; }
     </style>
 </head>
 <body class="bg-[#f8fafc] text-[#1e293b]">
@@ -39,9 +70,10 @@
                 <button id="menuBtn" type="button" class="w-10 h-10 rounded-xl bg-slate-100 text-xl font-bold" aria-label="Menu">☰</button>
             </div>
             <div id="menuPanel" class="hidden mt-3 pt-3 border-t border-gray-100 space-y-1">
-                <a href="#beranda" class="menuLink block py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50">🏠 Beranda</a>
-                <a href="#cara" class="menuLink block py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50">📖 Cara Download</a>
-                <a href="#faq" class="menuLink block py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50">❓ Tanya Jawab</a>
+                <a href="#beranda" class="menuLink block py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50" data-i="menu_home"></a>
+                <a href="#cara" class="menuLink block py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50" data-i="menu_how"></a>
+                <a href="#faq" class="menuLink block py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50" data-i="menu_faq"></a>
+                <button id="menuSet" type="button" class="block w-full text-left py-2 px-3 rounded-xl font-bold text-sm hover:bg-slate-50" data-i="menu_set"></button>
             </div>
         </div>
     </nav>
@@ -51,73 +83,66 @@
         <!-- DOWNLOADER -->
         <div id="beranda" class="glass-card rounded-[32px] p-6 shadow-2xl shadow-indigo-100/50">
             <div class="text-center mb-6">
-                <h1 class="text-2xl font-extrabold text-[#0f172a]">Video Downloader</h1>
-                <p class="text-[12px] text-gray-400 mt-1 font-medium italic">Simpan video tanpa watermark, gratis</p>
+                <h1 class="text-2xl font-extrabold text-[#0f172a]" data-i="title"></h1>
+                <p class="text-[12px] text-gray-400 mt-1 font-medium italic" data-i="subtitle"></p>
             </div>
 
             <!-- Pilihan platform -->
             <div class="grid grid-cols-4 gap-2 mb-2" id="tabs">
-                <button type="button" class="tab active" data-p="tiktok"><span class="ico">🎵</span>TikTok</button>
-                <button type="button" class="tab" data-p="youtube"><span class="ico">▶️</span>YouTube<span class="soon">Segera</span></button>
-                <button type="button" class="tab" data-p="facebook"><span class="ico">📘</span>Facebook<span class="soon">Segera</span></button>
-                <button type="button" class="tab" data-p="instagram"><span class="ico">📷</span>Instagram<span class="soon">Segera</span></button>
+                <button type="button" class="tab active" data-p="tiktok" data-name="TikTok"><span class="ico">🎵</span>TikTok</button>
+                <button type="button" class="tab" data-p="youtube" data-name="YouTube"><span class="ico">▶️</span>YouTube<span class="soon" data-i="soon"></span></button>
+                <button type="button" class="tab" data-p="facebook" data-name="Facebook"><span class="ico">📘</span>Facebook<span class="soon" data-i="soon"></span></button>
+                <button type="button" class="tab" data-p="instagram" data-name="Instagram"><span class="ico">📷</span>Instagram<span class="soon" data-i="soon"></span></button>
             </div>
             <p id="notice" class="hidden text-[12px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 rounded-xl p-3 mb-4 text-center"></p>
 
             <form id="dlForm" class="space-y-4 mt-4">
                 <div class="relative">
-                    <input type="url" id="urlInput" placeholder="Tempel link video TikTok di sini..."
+                    <input type="url" id="urlInput" data-ip="ph"
                         class="w-full p-4 pr-12 rounded-2xl border-2 border-gray-50 bg-[#f1f5f9] outline-none focus:border-indigo-500 transition-all font-medium text-sm" required>
                     <button type="button" id="pasteBtn" class="absolute right-4 top-4 text-gray-400">📋</button>
                 </div>
-                <button type="submit" id="submitBtn" class="w-full py-5 bg-[#0f172a] text-white font-bold rounded-2xl shadow-xl active:scale-95 transition-all">
-                    PROSES SEKARANG
-                </button>
+                <button type="submit" id="submitBtn" class="w-full py-5 bg-[#0f172a] text-white font-bold rounded-2xl shadow-xl active:scale-95 transition-all" data-i="process"></button>
             </form>
 
-            <!-- IKLAN: Native Banner (Adsterra) -->
-            <div class="mt-8 pt-6 border-t border-dashed border-gray-100 flex justify-center">
-                <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/3870dd5ba23492d660d88ce310ec65e8"></script>
-                <div id="container-3870dd5ba23492d660d88ce310ec65e8"></div>
-            </div>
-
-            <div id="result" class="hidden mt-8">
+            <!-- HASIL: tepat di bawah form, supaya tidak perlu scroll jauh -->
+            <div id="result" class="hidden mt-6">
                 <div id="loading" class="text-center py-6">
                     <div class="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-                    <p class="text-sm font-bold text-indigo-600 animate-pulse uppercase tracking-widest">Sedang Menarik Video...</p>
+                    <p class="text-sm font-bold text-indigo-600 animate-pulse uppercase tracking-widest" data-i="loading"></p>
                 </div>
 
                 <!-- IKLAN VIDEO (VAST) -->
                 <div id="adBox" class="hidden space-y-2 mb-5">
                     <div class="flex justify-between items-center text-[11px] font-bold text-gray-400 uppercase tracking-widest">
-                        <span>Iklan &bull; Ad</span>
+                        <span data-i="ad"></span>
                         <div class="flex gap-2">
                             <button type="button" id="adMute" class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full">🔇</button>
-                            <button type="button" id="adSkip" class="hidden bg-gray-800 text-white px-3 py-1 rounded-full">LEWATI ▶</button>
+                            <button type="button" id="adSkip" class="hidden bg-gray-800 text-white px-3 py-1 rounded-full" data-i="skip"></button>
                         </div>
                     </div>
                     <video id="adVideo" playsinline muted></video>
-                    <button type="button" id="adMore" class="hidden w-full py-3 bg-indigo-50 text-indigo-700 font-bold rounded-2xl text-sm">Pelajari lebih lanjut</button>
+                    <button type="button" id="adMore" class="hidden w-full py-3 bg-indigo-50 text-indigo-700 font-bold rounded-2xl text-sm" data-i="more"></button>
                 </div>
 
                 <div id="displayArea" class="hidden space-y-5">
                     <video id="preview" controls playsinline preload="metadata"></video>
 
                     <div class="flex flex-col gap-3">
-                        <button id="dlVideo" type="button" class="w-full py-4 btn-download text-white font-extrabold rounded-2xl text-center shadow-lg shadow-green-100">
-                            ⬇️ SIMPAN VIDEO
-                        </button>
-                        <button id="dlAudio" type="button" class="w-full py-4 bg-[#8b5cf6] text-white font-bold rounded-2xl text-center shadow-lg text-sm">
-                            🎵 SIMPAN MP3
-                        </button>
+                        <button id="dlVideo" type="button" class="w-full py-4 btn-download text-white font-extrabold rounded-2xl text-center shadow-lg shadow-green-100" data-i="savev"></button>
+                        <button id="dlAudio" type="button" class="w-full py-4 bg-[#8b5cf6] text-white font-bold rounded-2xl text-center shadow-lg text-sm" data-i="savea"></button>
                     </div>
 
                     <div class="p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
-                        <p class="text-[11px] text-indigo-700 leading-relaxed font-semibold text-center">
-                            <b>TIPS:</b> Jika unduhan tidak berjalan, tekan <b>Titik Tiga (⋮)</b> lalu pilih <b>"Buka di Browser"</b>.
-                        </p>
+                        <p class="text-[11px] text-indigo-700 leading-relaxed font-semibold text-center" data-i="tips"></p>
                     </div>
                 </div>
+            </div>
+
+            <!-- IKLAN: Native Banner (Adsterra) -->
+            <div class="mt-8 pt-6 border-t border-dashed border-gray-100 flex justify-center">
+                <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/3870dd5ba23492d660d88ce310ec65e8"></script>
+                <div id="container-3870dd5ba23492d660d88ce310ec65e8"></div>
             </div>
         </div>
 
@@ -131,34 +156,22 @@
 
         <!-- CARA DOWNLOAD -->
         <section id="cara" class="glass-card rounded-[32px] p-6 shadow-xl shadow-indigo-100/30">
-            <h2 class="text-lg font-extrabold text-[#0f172a] mb-4">📖 Cara Download</h2>
+            <h2 class="text-lg font-extrabold text-[#0f172a] mb-4" data-i="how_t"></h2>
             <ol class="space-y-3 text-sm">
-                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full gradient-bg text-white font-bold flex items-center justify-center text-xs">1</span><span>Buka TikTok, pilih video, lalu tekan <b>Bagikan</b> dan <b>Salin Tautan</b>.</span></li>
-                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full gradient-bg text-white font-bold flex items-center justify-center text-xs">2</span><span>Kembali ke sini, tempel link di kolom lalu tekan <b>Proses Sekarang</b>.</span></li>
-                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full gradient-bg text-white font-bold flex items-center justify-center text-xs">3</span><span>Tekan <b>Simpan Video</b> (atau <b>Simpan MP3</b>), tutup iklan, dan file akan terunduh.</span></li>
+                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full gradient-bg text-white font-bold flex items-center justify-center text-xs">1</span><span data-i="s1"></span></li>
+                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full gradient-bg text-white font-bold flex items-center justify-center text-xs">2</span><span data-i="s2"></span></li>
+                <li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full gradient-bg text-white font-bold flex items-center justify-center text-xs">3</span><span data-i="s3"></span></li>
             </ol>
         </section>
 
         <!-- FAQ -->
         <section id="faq" class="glass-card rounded-[32px] p-6 shadow-xl shadow-indigo-100/30">
-            <h2 class="text-lg font-extrabold text-[#0f172a] mb-4">❓ Tanya Jawab</h2>
+            <h2 class="text-lg font-extrabold text-[#0f172a] mb-4" data-i="faq_t"></h2>
             <div class="space-y-3 text-sm">
-                <details class="bg-slate-50 rounded-2xl p-4">
-                    <summary class="font-bold cursor-pointer">Apakah gratis?</summary>
-                    <p class="mt-2 text-gray-600">Ya, gratis. Iklan yang tampil membantu situs ini tetap aktif.</p>
-                </details>
-                <details class="bg-slate-50 rounded-2xl p-4">
-                    <summary class="font-bold cursor-pointer">Kenapa video tidak mau terunduh?</summary>
-                    <p class="mt-2 text-gray-600">Pastikan link benar dan videonya bukan akun privat. Kalau masih gagal, buka lewat menu <b>"Buka di Browser"</b> di Telegram.</p>
-                </details>
-                <details class="bg-slate-50 rounded-2xl p-4">
-                    <summary class="font-bold cursor-pointer">Apakah YouTube, Facebook, dan Instagram bisa?</summary>
-                    <p class="mt-2 text-gray-600">Saat ini baru TikTok yang tersedia. Platform lain masih dalam rencana.</p>
-                </details>
-                <details class="bg-slate-50 rounded-2xl p-4">
-                    <summary class="font-bold cursor-pointer">Aturan penggunaan</summary>
-                    <p class="mt-2 text-gray-600">Gunakan hanya untuk video milikmu atau yang kamu punya izin menyimpannya. Hargai hak cipta pembuat konten.</p>
-                </details>
+                <details class="bg-slate-50 rounded-2xl p-4"><summary class="font-bold cursor-pointer" data-i="q1"></summary><p class="mt-2 text-gray-600" data-i="a1"></p></details>
+                <details class="bg-slate-50 rounded-2xl p-4"><summary class="font-bold cursor-pointer" data-i="q2"></summary><p class="mt-2 text-gray-600" data-i="a2"></p></details>
+                <details class="bg-slate-50 rounded-2xl p-4"><summary class="font-bold cursor-pointer" data-i="q3"></summary><p class="mt-2 text-gray-600" data-i="a3"></p></details>
+                <details class="bg-slate-50 rounded-2xl p-4"><summary class="font-bold cursor-pointer" data-i="q4"></summary><p class="mt-2 text-gray-600" data-i="a4"></p></details>
             </div>
         </section>
 
@@ -168,29 +181,185 @@
         &copy; 2026 KONVERT CEPAT - ALAN PROJECT
     </footer>
 
+    <!-- PENGATURAN -->
+    <div id="setModal" class="hidden">
+        <div id="setSheet">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-lg font-extrabold" data-i="set_t"></h3>
+                <button id="setX" type="button" class="text-2xl font-bold px-2" aria-label="Tutup">✕</button>
+            </div>
+            <div class="setRow"><span data-i="set_theme"></span>
+                <div class="seg" id="segTema"><button type="button" data-v="terang" data-i="light"></button><button type="button" data-v="gelap" data-i="dark"></button></div></div>
+            <div class="setRow"><span data-i="set_lang"></span>
+                <div class="seg" id="segBahasa"><button type="button" data-v="id">Indonesia</button><button type="button" data-v="en">English</button></div></div>
+            <div class="setRow"><span data-i="set_paste"></span><input type="checkbox" id="cfgPaste" class="switch"></div>
+            <div class="setRow"><span data-i="set_hist"></span><input type="checkbox" id="cfgRiw" class="switch"></div>
+            <div id="riwBox" class="mt-3">
+                <div class="flex justify-between items-center text-sm font-bold"><span data-i="hist_t"></span><button id="riwClear" type="button" class="text-xs text-indigo-500 font-bold" data-i="hist_clear"></button></div>
+                <div id="riwList"></div>
+            </div>
+            <button id="setDone" type="button" class="w-full mt-5 py-3 rounded-2xl bg-[#4f46e5] text-white font-extrabold" data-i="done"></button>
+        </div>
+    </div>
+
     <!-- IKLAN SELA (interstitial): muncul saat tombol simpan ditekan -->
     <div id="interstitial" class="hidden fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-5 w-full max-w-sm text-center space-y-3">
-            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Iklan &bull; Ad</div>
-            <div id="intBanner" class="flex justify-center items-center min-h-[250px] text-gray-300 text-xs">Memuat iklan...</div>
-            <button id="intClose" type="button" disabled class="w-full py-3 rounded-2xl font-bold bg-gray-200 text-gray-500">Tutup dalam 3</button>
+        <div class="bg-white rounded-3xl p-5 w-full max-w-sm text-center space-y-3" style="color:#1e293b">
+            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest" data-i="ad"></div>
+            <div id="intBanner" class="flex justify-center items-center min-h-[250px] text-gray-300 text-xs"></div>
+            <button id="intClose" type="button" disabled class="w-full py-3 rounded-2xl font-bold bg-gray-200 text-gray-500"></button>
         </div>
     </div>
 
     <script>
-        // ====== PENGATURAN ======
+        // ====== PENGATURAN IKLAN ======
         const IKLAN_URL = "https://dwonload-video-tiktok.vercel.app/api/iklan";
-        const IKLAN_SETIAP = 0;            // pesan iklan ke chat Telegram: tiap X download
+        const IKLAN_SETIAP = 0;            // pesan iklan ke chat Telegram: tiap X download (0 = mati)
 
         const VAST_URL = "https://nautical-hand.com/dAm.FqzedoGXN/vEZWG/Uc/qe/mj9kupZeUblYkhPuTscx2MN/jOEy3_NIj/UmtFNOzJYQ2jMZT/cI2GOjQm";
-        const VIDEO_AD_SETIAP = 2;         // iklan video sebelum hasil: tiap X proses (0 = mati)
+        const VIDEO_AD_SETIAP = 0;         // iklan video sebelum hasil: tiap X proses (0 = mati)
         const SKIP_SETELAH = 5;            // detik sebelum tombol "Lewati" iklan video
 
         const INTERSTITIAL_SETIAP = 1;     // iklan sela saat klik simpan: tiap X klik (0 = mati)
         const INTERSTITIAL_DETIK = 3;      // detik sebelum tombol "Tutup" aktif
         // ========================
 
-        try { const tg = window.Telegram && window.Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); } } catch (e) {}
+        const tg = window.Telegram && window.Telegram.WebApp;
+        try { if (tg) { tg.ready(); tg.expand(); } } catch (e) {}
+
+        // ---------- Teks dua bahasa ----------
+        const T = {
+            id: {
+                menu_home: "🏠 Beranda", menu_how: "📖 Cara Download", menu_faq: "❓ Tanya Jawab", menu_set: "⚙️ Pengaturan",
+                title: "Video Downloader", subtitle: "Simpan video tanpa watermark, gratis", soon: "Segera",
+                ph: "Tempel link video TikTok di sini...", process: "PROSES SEKARANG", loading: "Sedang Menarik Video...",
+                ad: "Iklan • Ad", skip: "LEWATI ▶", more: "Pelajari lebih lanjut", savev: "⬇️ SIMPAN VIDEO", savea: "🎵 SIMPAN MP3",
+                tips: '<b>TIPS:</b> Jika unduhan tidak berjalan, tekan <b>Titik Tiga (⋮)</b> lalu pilih <b>"Buka di Browser"</b>.',
+                how_t: "📖 Cara Download",
+                s1: "Buka TikTok, pilih video, lalu tekan <b>Bagikan</b> dan <b>Salin Tautan</b>.",
+                s2: "Kembali ke sini, tempel link di kolom lalu tekan <b>Proses Sekarang</b>.",
+                s3: "Tekan <b>Simpan Video</b> (atau <b>Simpan MP3</b>), tutup iklan, dan file akan terunduh.",
+                faq_t: "❓ Tanya Jawab",
+                q1: "Apakah gratis?", a1: "Ya, gratis. Iklan yang tampil membantu situs ini tetap aktif.",
+                q2: "Kenapa video tidak mau terunduh?", a2: 'Pastikan link benar dan videonya bukan akun privat. Kalau masih gagal, buka lewat menu <b>"Buka di Browser"</b> di Telegram.',
+                q3: "Apakah YouTube, Facebook, dan Instagram bisa?", a3: "Saat ini baru TikTok yang tersedia. Platform lain masih dalam rencana.",
+                q4: "Aturan penggunaan", a4: "Gunakan hanya untuk video milikmu atau yang kamu punya izin menyimpannya. Hargai hak cipta pembuat konten.",
+                set_t: "Pengaturan", set_theme: "Tema", light: "Terang", dark: "Gelap", set_lang: "Bahasa",
+                set_paste: "Tempel otomatis dari clipboard", set_hist: "Simpan riwayat", hist_t: "Riwayat",
+                hist_empty: "Belum ada riwayat.", hist_clear: "Hapus riwayat", done: "Selesai",
+                int_loading: "Memuat iklan...", int_wait: "Tutup dalam {n}", int_close: "TUTUP ✕ & UNDUH",
+                n_notiktok: "Link harus dari TikTok (tiktok.com).", n_notfound: "Video tidak ditemukan. Pastikan link-nya benar.",
+                n_net: "Gangguan koneksi. Coba lagi.", n_soon: "Download {p} segera hadir. Saat ini baru TikTok yang tersedia.",
+                n_noaudio: "Audio tidak tersedia untuk video ini."
+            },
+            en: {
+                menu_home: "🏠 Home", menu_how: "📖 How to Download", menu_faq: "❓ FAQ", menu_set: "⚙️ Settings",
+                title: "Video Downloader", subtitle: "Save videos without watermark, free", soon: "Soon",
+                ph: "Paste TikTok video link here...", process: "PROCESS NOW", loading: "Fetching video...",
+                ad: "Ad", skip: "SKIP ▶", more: "Learn more", savev: "⬇️ SAVE VIDEO", savea: "🎵 SAVE MP3",
+                tips: '<b>TIP:</b> If the download does not start, tap the <b>three dots (⋮)</b> and choose <b>"Open in Browser"</b>.',
+                how_t: "📖 How to Download",
+                s1: "Open TikTok, pick a video, then tap <b>Share</b> and <b>Copy Link</b>.",
+                s2: "Come back here, paste the link and tap <b>Process Now</b>.",
+                s3: "Tap <b>Save Video</b> (or <b>Save MP3</b>), close the ad, and the file will download.",
+                faq_t: "❓ FAQ",
+                q1: "Is it free?", a1: "Yes, it is free. The ads you see help keep this site running.",
+                q2: "Why won't my video download?", a2: 'Make sure the link is correct and the account is not private. If it still fails, use <b>"Open in Browser"</b> in Telegram.',
+                q3: "Can I download from YouTube, Facebook and Instagram?", a3: "Only TikTok is available for now. Other platforms are planned.",
+                q4: "Terms of use", a4: "Use it only for videos you own or have permission to save. Respect the creators' copyright.",
+                set_t: "Settings", set_theme: "Theme", light: "Light", dark: "Dark", set_lang: "Language",
+                set_paste: "Auto-paste from clipboard", set_hist: "Save history", hist_t: "History",
+                hist_empty: "No history yet.", hist_clear: "Clear history", done: "Done",
+                int_loading: "Loading ad...", int_wait: "Close in {n}", int_close: "CLOSE ✕ & DOWNLOAD",
+                n_notiktok: "The link must be from TikTok (tiktok.com).", n_notfound: "Video not found. Please check the link.",
+                n_net: "Connection problem. Please try again.", n_soon: "{p} download is coming soon. Only TikTok is available for now.",
+                n_noaudio: "Audio is not available for this video."
+            }
+        };
+
+        // ---------- Pengaturan tersimpan ----------
+        const SET_KEY = "kc_set_v1", RIW_KEY = "kc_riw_v1";
+        function bacaJson(k, def) { try { const j = localStorage.getItem(k); return j ? JSON.parse(j) : def; } catch (e) { return def; } }
+        function tulisJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+        const CFG = Object.assign({
+            tema: (tg && tg.colorScheme === "dark") ? "gelap" : "terang",
+            bahasa: ((navigator.language || "id").toLowerCase().indexOf("id") === 0) ? "id" : "en",
+            paste: false, riwayat: true
+        }, bacaJson(SET_KEY, {}));
+        const simpanCfg = () => tulisJson(SET_KEY, CFG);
+        const tr = (k, v) => { let s = (T[CFG.bahasa] && T[CFG.bahasa][k]) || T.id[k] || k; if (v) Object.keys(v).forEach(x => { s = s.replace("{" + x + "}", v[x]); }); return s; };
+
+        function terapkanTema() {
+            document.documentElement.classList.toggle("dark", CFG.tema === "gelap");
+            try { if (tg && tg.setHeaderColor) tg.setHeaderColor(CFG.tema === "gelap" ? "#0b1020" : "#ffffff"); } catch (e) {}
+        }
+        function terapkanBahasa() {
+            document.documentElement.lang = CFG.bahasa;
+            document.querySelectorAll("[data-i]").forEach(e => { e.innerHTML = tr(e.dataset.i); });
+            document.querySelectorAll("[data-ip]").forEach(e => { e.placeholder = tr(e.dataset.ip); });
+            document.getElementById("intClose").textContent = tr("int_wait", { n: INTERSTITIAL_DETIK });
+            renderPengaturan();
+        }
+        const $ = (id) => document.getElementById(id);
+
+        // ---------- Menu & platform ----------
+        const menuPanel = $("menuPanel");
+        $("menuBtn").onclick = () => menuPanel.classList.toggle("hidden");
+        document.querySelectorAll(".menuLink").forEach(a => a.addEventListener("click", () => menuPanel.classList.add("hidden")));
+
+        const noticeEl = $("notice");
+        let noticeTimer;
+        function tampilNotice(teks) {
+            noticeEl.textContent = teks;
+            noticeEl.classList.remove("hidden");
+            clearTimeout(noticeTimer);
+            noticeTimer = setTimeout(() => noticeEl.classList.add("hidden"), 4000);
+        }
+        document.querySelectorAll(".tab").forEach(tab => {
+            tab.onclick = () => { if (tab.dataset.p !== "tiktok") tampilNotice(tr("n_soon", { p: tab.dataset.name })); };
+        });
+
+        // ---------- Panel pengaturan ----------
+        function ambilRiwayat() { return bacaJson(RIW_KEY, []); }
+        function tambahRiwayat(u) {
+            if (!CFG.riwayat) return;
+            let a = ambilRiwayat().filter(x => x !== u); a.unshift(u); tulisJson(RIW_KEY, a.slice(0, 10));
+        }
+        function renderPengaturan() {
+            document.querySelectorAll("#segTema button").forEach(b => b.classList.toggle("on", b.dataset.v === CFG.tema));
+            document.querySelectorAll("#segBahasa button").forEach(b => b.classList.toggle("on", b.dataset.v === CFG.bahasa));
+            $("cfgPaste").checked = !!CFG.paste;
+            $("cfgRiw").checked = !!CFG.riwayat;
+            $("riwBox").classList.toggle("hidden", !CFG.riwayat);
+            const list = $("riwList"); list.innerHTML = "";
+            const a = ambilRiwayat();
+            if (!a.length) { list.innerHTML = '<p style="font-size:12px;opacity:.7;margin-top:6px">' + tr("hist_empty") + "</p>"; return; }
+            a.forEach(u => {
+                const b = document.createElement("button");
+                b.type = "button"; b.className = "rwItem"; b.textContent = u;
+                b.onclick = () => { $("urlInput").value = u; $("setModal").classList.add("hidden"); };
+                list.appendChild(b);
+            });
+        }
+        $("menuSet").onclick = () => { menuPanel.classList.add("hidden"); renderPengaturan(); $("setModal").classList.remove("hidden"); };
+        const tutupSet = () => $("setModal").classList.add("hidden");
+        $("setX").onclick = tutupSet; $("setDone").onclick = tutupSet;
+        $("setModal").addEventListener("click", (e) => { if (e.target === $("setModal")) tutupSet(); });
+        document.querySelectorAll("#segTema button").forEach(b => b.onclick = () => { CFG.tema = b.dataset.v; simpanCfg(); terapkanTema(); renderPengaturan(); });
+        document.querySelectorAll("#segBahasa button").forEach(b => b.onclick = () => { CFG.bahasa = b.dataset.v; simpanCfg(); terapkanBahasa(); });
+        $("cfgPaste").onchange = (e) => { CFG.paste = e.target.checked; simpanCfg(); if (CFG.paste) tempelOtomatis(); };
+        $("cfgRiw").onchange = (e) => { CFG.riwayat = e.target.checked; simpanCfg(); renderPengaturan(); };
+        $("riwClear").onclick = () => { tulisJson(RIW_KEY, []); renderPengaturan(); };
+
+        async function tempelOtomatis() {
+            if (!CFG.paste) return;
+            try {
+                const tx = (await navigator.clipboard.readText()) || "";
+                if (tx.indexOf("tiktok.com") > -1 && !$("urlInput").value) $("urlInput").value = tx.trim();
+            } catch (e) {}
+        }
+        window.addEventListener("focus", tempelOtomatis);
+        $("urlInput").addEventListener("focus", tempelOtomatis);
 
         function hitung(key) {
             let n = 0;
@@ -200,34 +369,10 @@
             return n;
         }
 
-        // ---------- Menu & platform ----------
-        const menuPanel = document.getElementById('menuPanel');
-        document.getElementById('menuBtn').onclick = () => menuPanel.classList.toggle('hidden');
-        document.querySelectorAll('.menuLink').forEach(a => a.addEventListener('click', () => menuPanel.classList.add('hidden')));
-
-        const noticeEl = document.getElementById('notice');
-        let noticeTimer;
-        function tampilNotice(teks) {
-            noticeEl.textContent = teks;
-            noticeEl.classList.remove('hidden');
-            clearTimeout(noticeTimer);
-            noticeTimer = setTimeout(() => noticeEl.classList.add('hidden'), 4000);
-        }
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.onclick = () => {
-                const p = tab.dataset.p;
-                if (p !== 'tiktok') {
-                    const nama = tab.textContent.replace('Segera', '').replace(/[^A-Za-z]/g, '');
-                    tampilNotice('Download ' + nama + ' segera hadir. Saat ini baru TikTok yang tersedia.');
-                }
-            };
-        });
-
         // ---------- Pesan iklan ke chat Telegram ----------
         function kirimIklanTelegram() {
             try {
-                const tg = window.Telegram && window.Telegram.WebApp;
-                if (!tg || !tg.initData) return;
+                if (!tg || !tg.initData || IKLAN_SETIAP <= 0) return;
                 if (hitung("dlCount") % IKLAN_SETIAP !== 0) return;
                 fetch(IKLAN_URL, {
                     method: "POST",
@@ -239,19 +384,17 @@
 
         // ---------- Unduh file ----------
         function unduh(url, nama) {
-            const tg = window.Telegram && window.Telegram.WebApp;
-            if (tg && tg.initData && tg.downloadFile && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+            if (tg && tg.initData && tg.downloadFile && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) {
                 try { tg.downloadFile({ url: url, file_name: nama }); return; } catch (e) {}
             }
-            // Browser biasa: coba ambil sebagai file, kalau gagal buka link
             fetch(url).then(r => r.blob()).then(b => {
-                const a = document.createElement('a');
+                const a = document.createElement("a");
                 a.href = URL.createObjectURL(b);
                 a.download = nama;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-            }).catch(() => { window.open(url, '_blank'); });
+            }).catch(() => { window.open(url, "_blank"); });
         }
 
         // ---------- Iklan sela (banner + tombol tutup) ----------
@@ -259,17 +402,18 @@
         function muatBannerSela() {
             if (bannerSela) return;
             bannerSela = true;
-            const box = document.getElementById('intBanner');
-            box.textContent = '';
-            window.atOptions = { 'key': '03b1cb8ee7c0832d153c554b239fa686', 'format': 'iframe', 'height': 250, 'width': 300, 'params': {} };
-            const s = document.createElement('script');
-            s.setAttribute('data-cfasync', 'false');
+            const box = $("intBanner");
+            box.textContent = tr("int_loading");
+            window.atOptions = { "key": "03b1cb8ee7c0832d153c554b239fa686", "format": "iframe", "height": 250, "width": 300, "params": {} };
+            const s = document.createElement("script");
+            s.setAttribute("data-cfasync", "false");
             s.src = "https://bauval.org/22/03b1cb8ee7c0832d153c554b239fa686";
+            box.textContent = "";
             box.appendChild(s);
         }
 
-        const inter = document.getElementById('interstitial');
-        const intClose = document.getElementById('intClose');
+        const inter = $("interstitial");
+        const intClose = $("intClose");
         let unduhMenunggu = null, intTimer = null;
 
         function mintaUnduh(url, nama) {
@@ -278,29 +422,29 @@
                 return;
             }
             unduhMenunggu = { url: url, nama: nama };
-            inter.classList.remove('hidden');
+            inter.classList.remove("hidden");
             muatBannerSela();
 
             let sisa = INTERSTITIAL_DETIK;
             intClose.disabled = true;
             intClose.className = "w-full py-3 rounded-2xl font-bold bg-gray-200 text-gray-500";
-            intClose.textContent = "Tutup dalam " + sisa;
+            intClose.textContent = tr("int_wait", { n: sisa });
             clearInterval(intTimer);
             intTimer = setInterval(() => {
                 sisa--;
                 if (sisa > 0) {
-                    intClose.textContent = "Tutup dalam " + sisa;
+                    intClose.textContent = tr("int_wait", { n: sisa });
                 } else {
                     clearInterval(intTimer);
                     intClose.disabled = false;
                     intClose.className = "w-full py-3 rounded-2xl font-bold bg-[#0f172a] text-white";
-                    intClose.textContent = "TUTUP ✕ & UNDUH";
+                    intClose.textContent = tr("int_close");
                 }
             }, 1000);
         }
 
         intClose.onclick = () => {
-            inter.classList.add('hidden');
+            inter.classList.add("hidden");
             const d = unduhMenunggu;
             unduhMenunggu = null;
             if (d) unduh(d.url, d.nama);
@@ -350,11 +494,11 @@
 
         function jalankanIklanVideo() {
             return new Promise(async (resolve) => {
-                const adBox = document.getElementById("adBox");
-                const adVideo = document.getElementById("adVideo");
-                const adSkip = document.getElementById("adSkip");
-                const adMute = document.getElementById("adMute");
-                const adMore = document.getElementById("adMore");
+                const adBox = $("adBox");
+                const adVideo = $("adVideo");
+                const adSkip = $("adSkip");
+                const adMute = $("adMute");
+                const adMore = $("adMore");
                 let selesai = false, mulai = false;
                 const sent = {};
                 const trk = { imp: [], err: [], ev: {}, clickTrk: [], click: "", media: null };
@@ -380,6 +524,7 @@
 
                     loading.style.display = "none";
                     adBox.classList.remove("hidden");
+                    keHasil();
                     adSkip.classList.add("hidden");
                     adMore.classList.toggle("hidden", !trk.click);
 
@@ -410,7 +555,6 @@
                     };
                     adMore.onclick = () => {
                         trk.clickTrk.forEach(pingUrl);
-                        const tg = window.Telegram && window.Telegram.WebApp;
                         if (tg && tg.openLink) tg.openLink(trk.click);
                         else window.open(trk.click, "_blank");
                     };
@@ -424,43 +568,48 @@
         }
 
         // ---------- Form utama ----------
-        const form = document.getElementById('dlForm');
-        const urlInput = document.getElementById('urlInput');
-        const result = document.getElementById('result');
-        const loading = document.getElementById('loading');
-        const displayArea = document.getElementById('displayArea');
-        const preview = document.getElementById('preview');
-        const dlVideo = document.getElementById('dlVideo');
-        const dlAudio = document.getElementById('dlAudio');
+        const form = $("dlForm");
+        const urlInput = $("urlInput");
+        const result = $("result");
+        const loading = $("loading");
+        const displayArea = $("displayArea");
+        const preview = $("preview");
+        const dlVideo = $("dlVideo");
+        const dlAudio = $("dlAudio");
         let videoDlUrl = "", audioDlUrl = "";
 
-        document.getElementById('pasteBtn').onclick = async () => {
+        // Gulir otomatis ke area hasil supaya tidak perlu scroll sendiri
+        function keHasil() { try { result.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+
+        $("pasteBtn").onclick = async () => {
             try { urlInput.value = await navigator.clipboard.readText(); } catch (e) {}
         };
 
         dlVideo.onclick = () => mintaUnduh(videoDlUrl, "Video_KonvertCepat.mp4");
         dlAudio.onclick = () => {
-            if (!audioDlUrl) { tampilNotice("Audio tidak tersedia untuk video ini."); return; }
+            if (!audioDlUrl) { tampilNotice(tr("n_noaudio")); return; }
             mintaUnduh(audioDlUrl, "Audio_KonvertCepat.mp3");
         };
 
         function tampilkanHasil() {
-            loading.style.display = 'none';
-            displayArea.classList.remove('hidden');
+            loading.style.display = "none";
+            displayArea.classList.remove("hidden");
             kirimIklanTelegram();
+            keHasil();
         }
 
         form.onsubmit = async (e) => {
             e.preventDefault();
             const link = urlInput.value.trim();
-            if (link.indexOf('tiktok.com') === -1) {
-                tampilNotice("Link harus dari TikTok (tiktok.com).");
+            if (link.indexOf("tiktok.com") === -1) {
+                tampilNotice(tr("n_notiktok"));
                 return;
             }
-            result.classList.remove('hidden');
-            loading.style.display = 'block';
-            displayArea.classList.add('hidden');
-            document.getElementById('adBox').classList.add('hidden');
+            result.classList.remove("hidden");
+            loading.style.display = "block";
+            displayArea.classList.add("hidden");
+            $("adBox").classList.add("hidden");
+            keHasil();
 
             try {
                 const res = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(link)}`);
@@ -473,20 +622,26 @@
                     preview.src = videoLink;
                     videoDlUrl = videoLink + "&download=1";
                     audioDlUrl = audioLink ? audioLink + "&download=1" : "";
+                    tambahRiwayat(link);
 
                     if (VIDEO_AD_SETIAP > 0 && hitung("vidCount") % VIDEO_AD_SETIAP === 0) {
                         await jalankanIklanVideo();
                     }
                     tampilkanHasil();
                 } else {
-                    result.classList.add('hidden');
-                    tampilNotice("Video tidak ditemukan. Pastikan link-nya benar.");
+                    result.classList.add("hidden");
+                    tampilNotice(tr("n_notfound"));
                 }
             } catch (err) {
-                result.classList.add('hidden');
-                tampilNotice("Gangguan koneksi. Coba lagi.");
+                result.classList.add("hidden");
+                tampilNotice(tr("n_net"));
             }
         };
+
+        // ---------- Mulai ----------
+        terapkanTema();
+        terapkanBahasa();
+        tempelOtomatis();
     </script>
 </body>
 </html>
