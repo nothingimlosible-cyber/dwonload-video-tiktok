@@ -142,6 +142,7 @@
 
                 <div id="displayArea" class="hidden space-y-5">
                     <video id="preview" controls playsinline preload="metadata"></video>
+                    <div id="slides" class="hidden grid grid-cols-2 gap-3"></div>
 
                     <div class="flex flex-col gap-3">
                         <button id="dlVideo" type="button" class="w-full py-4 btn-download text-white font-extrabold rounded-2xl text-center shadow-lg shadow-green-100" data-i="savev"></button>
@@ -248,7 +249,7 @@
                 menu_home: "🏠 Beranda", menu_how: "📖 Cara Download", menu_faq: "❓ Tanya Jawab", menu_set: "⚙️ Pengaturan",
                 title: "Video Downloader", subtitle: "Simpan video tanpa watermark, gratis", soon: "Segera",
                 ph: "Tempel link video TikTok di sini...", process: "PROSES SEKARANG", loading: "Sedang Menarik Video...",
-                ad: "Iklan • Ad", skip: "LEWATI ▶", more: "Pelajari lebih lanjut", savev: "⬇️ SIMPAN VIDEO", savea: "🎵 SIMPAN MP3",
+                ad: "Iklan • Ad", skip: "LEWATI ▶", more: "Pelajari lebih lanjut", savev: "⬇️ SIMPAN VIDEO", savea: "🎵 SIMPAN MP3", savehd: "⬇️ SIMPAN VIDEO HD", save_img: "⬇️ Simpan foto",
                 tips: '<b>TIPS:</b> Jika unduhan tidak berjalan, tekan <b>Titik Tiga (⋮)</b> lalu pilih <b>"Buka di Browser"</b>.',
                 how_t: "📖 Cara Download",
                 s1: "Buka TikTok, pilih video, lalu tekan <b>Bagikan</b> dan <b>Salin Tautan</b>.",
@@ -271,7 +272,7 @@
                 menu_home: "🏠 Home", menu_how: "📖 How to Download", menu_faq: "❓ FAQ", menu_set: "⚙️ Settings",
                 title: "Video Downloader", subtitle: "Save videos without watermark, free", soon: "Soon",
                 ph: "Paste TikTok video link here...", process: "PROCESS NOW", loading: "Fetching video...",
-                ad: "Ad", skip: "SKIP ▶", more: "Learn more", savev: "⬇️ SAVE VIDEO", savea: "🎵 SAVE MP3",
+                ad: "Ad", skip: "SKIP ▶", more: "Learn more", savev: "⬇️ SAVE VIDEO", savea: "🎵 SAVE MP3", savehd: "⬇️ SAVE HD VIDEO", save_img: "⬇️ Save photo",
                 tips: '<b>TIP:</b> If the download does not start, tap the <b>three dots (⋮)</b> and choose <b>"Open in Browser"</b>.',
                 how_t: "📖 How to Download",
                 s1: "Open TikTok, pick a video, then tap <b>Share</b> and <b>Copy Link</b>.",
@@ -600,7 +601,13 @@
             try { urlInput.value = await navigator.clipboard.readText(); } catch (e) {}
         };
 
-        dlVideo.onclick = () => mintaUnduh(videoDlUrl, "Video_KonvertCepat.mp4");
+        // Mode dari tombol di bot: ?u=<link>&m=audio atau m=hd
+        const QS = new URLSearchParams(location.search);
+        const MODE = (QS.get("m") || "").toLowerCase();
+        const slidesEl = $("slides");
+        let videoNama = "Video_KonvertCepat.mp4";
+
+        dlVideo.onclick = () => mintaUnduh(videoDlUrl, videoNama);
         dlAudio.onclick = () => {
             if (!audioDlUrl) { tampilNotice(tr("n_noaudio")); return; }
             mintaUnduh(audioDlUrl, "Audio_KonvertCepat.mp3");
@@ -613,8 +620,23 @@
             keHasil();
         }
 
-        form.onsubmit = async (e) => {
-            e.preventDefault();
+        function isiSlide(imgs) {
+            slidesEl.innerHTML = "";
+            slidesEl.classList.toggle("hidden", !imgs.length);
+            imgs.forEach((src, i) => {
+                const box = document.createElement("div");
+                const im = document.createElement("img");
+                im.src = src; im.loading = "lazy";
+                im.style.cssText = "width:100%;border-radius:14px;display:block;background:#000";
+                const b = document.createElement("button");
+                b.type = "button"; b.textContent = tr("save_img") + " " + (i + 1);
+                b.style.cssText = "width:100%;margin-top:6px;padding:8px;border-radius:12px;background:#4f46e5;color:#fff;font-weight:800;font-size:12px;border:0";
+                b.onclick = () => mintaUnduh(src, "Slide_" + (i + 1) + ".jpg");
+                box.appendChild(im); box.appendChild(b); slidesEl.appendChild(box);
+            });
+        }
+
+        async function proses() {
             const link = urlInput.value.trim();
             if (link.indexOf("tiktok.com") === -1) {
                 tampilNotice(tr("n_notiktok"));
@@ -631,12 +653,28 @@
                 const json = await res.json();
 
                 if (json.data) {
-                    const videoLink = json.data.play || json.data.url;
-                    const audioLink = json.data.music || "";
+                    const d = json.data;
+                    const imgs = Array.isArray(d.images) ? d.images : [];
+                    const hd = d.hdplay || "";
+                    const pakaiHd = MODE === "hd" && !!hd;
+                    const videoLink = (pakaiHd ? hd : (d.play || d.url)) || "";
+                    const audioLink = d.music || "";
+                    const adaVideo = !!videoLink && !imgs.length;
 
-                    preview.src = videoLink;
-                    videoDlUrl = videoLink + "&download=1";
+                    isiSlide(imgs);
+                    preview.classList.toggle("hidden", !adaVideo);
+                    dlVideo.classList.toggle("hidden", !adaVideo);
+                    if (adaVideo) preview.src = videoLink;
+                    videoDlUrl = videoLink ? videoLink + "&download=1" : "";
                     audioDlUrl = audioLink ? audioLink + "&download=1" : "";
+                    videoNama = pakaiHd ? "Video_HD_KonvertCepat.mp4" : "Video_KonvertCepat.mp4";
+                    dlVideo.textContent = tr(pakaiHd ? "savehd" : "savev");
+
+                    // Mode audio: tombol MP3 jadi yang utama (di atas)
+                    if (MODE === "audio" && dlVideo.parentNode) {
+                        dlVideo.parentNode.insertBefore(dlAudio, dlVideo);
+                        dlAudio.className = "w-full py-4 btn-download text-white font-extrabold rounded-2xl text-center shadow-lg";
+                    }
                     tambahRiwayat(link);
 
                     if (VIDEO_AD_SETIAP > 0 && hitung("vidCount") % VIDEO_AD_SETIAP === 0) {
@@ -651,12 +689,16 @@
                 result.classList.add("hidden");
                 tampilNotice(tr("n_net"));
             }
-        };
+        }
+
+        form.onsubmit = (e) => { e.preventDefault(); proses(); };
 
         // ---------- Mulai ----------
         terapkanTema();
         terapkanBahasa();
         tempelOtomatis();
+        const LINK_DARI_BOT = QS.get("u");
+        if (LINK_DARI_BOT) { urlInput.value = LINK_DARI_BOT; setTimeout(proses, 300); }
     </script>
 
     <!-- IKLAN: Social Bar (Adsterra) -->
