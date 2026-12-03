@@ -17,13 +17,23 @@ const api = (metode, data) =>
 const bahasa = (u) => (((u && u.language_code) || 'id').toLowerCase().indexOf('id') === 0 ? 'id' : 'en');
 const tx = (u, id, en) => (bahasa(u) === 'id' ? id : en);
 
-// Tombol di bawah video
-const tombolVideo = (u) => ({
-  inline_keyboard: [
-    [{ text: '📲 Open App', web_app: { url: APP_URL } }],
-    [{ text: tx(u, '☕ Donasi', '☕ Donate'), callback_data: 'donasi' }]
-  ]
-});
+// Tombol di bawah video:
+// baris 1 = masuk Mini App (Audio MP3 / Slide & HD), baris 2 = Donasi
+const tombolVideo = (u, link, privat) => {
+  const donasi = [{ text: tx(u, '☕ Donasi', '☕ Donate'), callback_data: 'donasi' }];
+  if (!privat) return { inline_keyboard: [donasi] }; // tombol Mini App hanya untuk chat pribadi
+  const q = encodeURIComponent(link || '');
+  const buka = (mode) => (q.length < 900 ? APP_URL + '?u=' + q + '&m=' + mode : APP_URL);
+  return {
+    inline_keyboard: [
+      [
+        { text: '🎵 Audio (MP3)', web_app: { url: buka('audio') } },
+        { text: '🖼️ Slide / HD', web_app: { url: buka('hd') } }
+      ],
+      donasi
+    ]
+  };
+};
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -83,6 +93,7 @@ module.exports = async (req, res) => {
     const chatId = message.chat.id;
     const text = message.text;
     const u = message.from;
+    const privat = message.chat.type === 'private';
 
     // Bantuan pembayaran (wajib ada untuk bot yang menerima Stars)
     if (text.startsWith('/paysupport')) {
@@ -108,9 +119,11 @@ module.exports = async (req, res) => {
 
     if (text.includes('tiktok.com') || text.includes('instagram.com')) {
       try {
-        // Ambil data dari API TikWM
+        // Ambil hanya link-nya dari pesan, lalu minta data ke API TikWM
+        const cocok = text.match(/https?:\/\/\S*(?:tiktok|instagram)\.com\S*/i);
+        const link = cocok ? cocok[0] : text.trim();
         const response = await axios.get(
-          `https://www.tikwm.com/api/?url=${encodeURIComponent(text.trim())}`
+          `https://www.tikwm.com/api/?url=${encodeURIComponent(link)}`
         );
         const data = response.data.data;
 
@@ -120,7 +133,7 @@ module.exports = async (req, res) => {
             chat_id: chatId,
             video: videoUrl,
             caption: tx(u, '✅ Video Berhasil Diunduh!', '✅ Video downloaded!'),
-            reply_markup: tombolVideo(u)
+            reply_markup: tombolVideo(u, link, privat)
           });
         } else {
           await api('sendMessage', {
